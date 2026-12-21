@@ -1,5 +1,5 @@
 (() => {
-  const CLAUDE_USAGE_CARD_VERSION = '1.0.0';
+  const CLAUDE_USAGE_CARD_VERSION = '1.0.1';
   const PLATFORM = 'hass_claude_usage';
   const REFRESH_MS = 30000;
   const MINUTE_MS = 60000;
@@ -99,6 +99,20 @@
     if (percent == null) return 'unknown';
     if (percent >= critical) return 'critical';
     return percent >= warning ? 'warning' : 'ok';
+  }
+
+  const LEVEL_RANK = { unknown: 0, ok: 1, warning: 2, critical: 3 };
+
+  function worstLevel(levels) {
+    return levels.reduce((worst, level) => (LEVEL_RANK[level] > LEVEL_RANK[worst] ? level : worst), 'unknown');
+  }
+
+  function extraUsage(hass, keys) {
+    if (!isOn(hass.states[keys.extra_usage_enabled])) return null;
+    const used = numberOf(hass.states[keys.extra_usage_credits]);
+    if (used == null) return null;
+    const limit = numberOf(hass.states[keys.extra_usage_limit]);
+    return { used, limit, percent: limit ? (used / limit) * 100 : null };
   }
 
   function highestRow(rows) {
@@ -225,13 +239,14 @@
       const found = discover(this._hass, deviceId);
       const rows = usageRows(this._hass, found);
       const top = highestRow(rows);
-      const level = levelOf(top?.percent, this._config.warning, this._config.critical);
+      const extra = extraUsage(this._hass, found.keys);
+      const level = worstLevel([top?.percent, extra?.percent].map((p) => levelOf(p, this._config.warning, this._config.critical)));
       const now = Date.now();
       const shown = this._compact ? (top ? [top] : []) : rows;
       this.shadowRoot.innerHTML = `${this._styles()}<ha-card style="--cu-color:${LEVEL_COLORS[level]}">` +
         this._header(deviceId, top, t) +
         `<div class="body">${shown.length ? shown.map((r) => this._bar(r, now, t)).join('') : `<div class="muted">${esc(t.noData)}</div>`}` +
-        (this._compact ? '' : this._pace(found, t) + this._extra(found, t)) +
+        (this._compact ? '' : this._pace(found, t) + this._extra(found, extra, t)) +
         this._apiError(found, t) + '</div></ha-card>';
     }
 
@@ -269,14 +284,11 @@
       return `<button class="note" data-more="${esc(entity)}" style="--note:${LEVEL_COLORS[pace.level]}"><ha-icon icon="mdi:speedometer"></ha-icon>${esc(pace.text)}</button>`;
     }
 
-    _extra(found, t) {
-      if (!isOn(this._hass.states[found.keys.extra_usage_enabled])) return '';
-      const used = numberOf(this._hass.states[found.keys.extra_usage_credits]);
-      const limit = numberOf(this._hass.states[found.keys.extra_usage_limit]);
-      if (used == null) return '';
+    _extra(found, extra, t) {
+      if (!extra) return '';
+      const { used, limit, percent } = extra;
       const fmt = new Intl.NumberFormat(this._lang(), { maximumFractionDigits: 2 });
       const value = limit == null ? fmt.format(used) : fill(t.credits, { used: fmt.format(used), limit: fmt.format(limit) });
-      const percent = limit ? (used / limit) * 100 : null;
       const level = levelOf(percent, this._config.warning, this._config.critical);
       return `<button class="note" data-more="${esc(found.keys.extra_usage_credits)}" style="--note:${LEVEL_COLORS[level]}">` +
         `<ha-icon icon="mdi:credit-card-outline"></ha-icon>${esc(t.extra)} · ${esc(value)}</button>`;
@@ -340,6 +352,6 @@
       window.customCards.push({ type: card.type, name: card.name, description: card.description, documentationURL: DOCS_URL });
     }
   }
-  window.ClaudeUsageCardLogic = { discover, usageRows, levelOf, highestRow, rowLabel, durationText, paceText, statusLevel, planName, TEXTS };
+  window.ClaudeUsageCardLogic = { discover, usageRows, levelOf, worstLevel, highestRow, rowLabel, durationText, paceText, statusLevel, planName, TEXTS };
   console.info(`%c CLAUDE-USAGE-CARD %c v${CLAUDE_USAGE_CARD_VERSION} `, 'color:#fff;background:#d97757;font-weight:700', 'color:#d97757;background:#fff');
 })();

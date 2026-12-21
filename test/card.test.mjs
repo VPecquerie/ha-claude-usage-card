@@ -132,6 +132,19 @@ test("full card renders the title, the highest limit, the bars, the pace and the
   assert.doesNotMatch(html, /Usage extra/);
 });
 
+test("worstLevel keeps the most severe level", () => {
+  assert.equal(logic.worstLevel(["ok", "critical", "warning"]), "critical");
+  assert.equal(logic.worstLevel(["unknown", "ok"]), "ok");
+  assert.equal(logic.worstLevel(["unknown"]), "unknown");
+});
+
+test("header colour turns red when the extra credits are spent, even with low limits", () => {
+  const off = render(Card, { device: "max" }).shadowRoot.innerHTML;
+  assert.match(off, /--cu-color:var\(--success-color/);
+  const spent = render(Card, { device: "max" }, fakeHass({ extraOn: true })).shadowRoot.innerHTML;
+  assert.match(spent, /--cu-color:var\(--error-color/);
+});
+
 test("extra credits and API errors show when reported", () => {
   const html = render(Card, { device: "max" }, fakeHass({ extraOn: true, apiErrors: "2" })).shadowRoot.innerHTML;
   assert.match(html, /Usage extra · 400,51 \/ 400 crédits/);
