@@ -1,0 +1,12 @@
+{
+  "name": "ha-claude-usage-card",
+  "version": "1.0.0",
+  "description": "Lovelace card for Home Assistant: Claude plan usage, limits and resets, weekly pace, extra credits and service status.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check claude-usage-card.js",
+    "test": "node --test test/"
+  },
+  "license": "MIT"
+}
