@@ -1,8 +1,14 @@
 # Claude Usage Card
 
-Lovelace cards for Home Assistant that show how much of a Claude plan you have used: the session and weekly limits, when they reset, your weekly pace, the extra usage credits and the status of the service.
+Lovelace cards for Home Assistant that show how much of an AI coding plan you have used (Claude, Codex, Grok): the limits, when they reset, your weekly pace, the extra usage or spend and the status of the service.
 
-The cards read the sensors of the [Claude Usage](https://github.com/trickv/hass-claude-usage) integration (`hass_claude_usage` platform). Pick a device, the card finds its sensors by itself.
+The cards read the sensors of one of these integrations. Pick a device, the card finds its sensors by itself.
+
+| Integration | Platform | What the card shows |
+|---|---|---|
+| [Claude Usage](https://github.com/trickv/hass-claude-usage) | `hass_claude_usage` | Session, week and per-model limits, weekly pace, extra credits, API errors |
+| [Codex Usage](https://github.com/LucaFSmart/codex-usage) | `codex_usage` | 5-hour and weekly windows, plan in the title, spend |
+| [Grok Usage](https://github.com/VPecquerie/ha-grok-usage) | `grok_usage` | Billing period usage, API errors |
 
 ## Features
 
@@ -51,7 +57,8 @@ entity: sensor.claude_usage_team_week_usage
 |---|---|---|
 | `device` | First Claude Usage device | Device id of the plan to show |
 | `entity` | | Any entity of that device, instead of `device` |
-| `name` | `Claude <plan>` | Card title; the plan comes from the device name (`Claude Usage (Name - Max)` gives `Claude Max`) |
+| `platform` | `hass_claude_usage` | Without `device` nor `entity`: the integration whose first device is shown (`codex_usage`, `grok_usage`) |
+| `name` | `<Claude, Codex or Grok> <plan>` | Card title; the plan comes from the Codex plan sensor, or from the Claude device name (`Claude Usage (Name - Max)` gives `Claude Max`) |
 | `status` | | One entity, or a list of entities or `{entity, name}`, read as Statuspage indicators |
 | `warning` | `60` | Percent from which a bar turns orange |
 | `critical` | `85` | Percent from which a bar turns red |

@@ -156,7 +156,7 @@ test("entity option finds the device; no device shows a message", () => {
   assert.match(byEntity, /Claude Team/);
   assert.match(byEntity, /1 %/);
   const hass = { ...fakeHass(), entities: {} };
-  assert.match(render(Card, {}, hass).shadowRoot.innerHTML, /Aucun appareil Claude Usage/);
+  assert.match(render(Card, {}, hass).shadowRoot.innerHTML, /Aucun appareil d’usage/);
 });
 
 test("mini card shows only the highest limit, without pace nor extra", () => {
@@ -164,6 +164,56 @@ test("mini card shows only the highest limit, without pace nor extra", () => {
   assert.match(html, /Semaine · Fable<\/span>/);
   assert.doesNotMatch(html, /<span class="label">Semaine<\/span>/);
   assert.doesNotMatch(html, /rythme|Usage extra/);
+});
+
+function otherHass() {
+  const ent = (id, device, platform, translation_key) => [id, { entity_id: id, device_id: device, platform, translation_key }];
+  return {
+    entities: Object.fromEntries([
+      ent("sensor.grok_period", "grok", "grok_usage", "period_usage_percent"),
+      ent("sensor.grok_reset", "grok", "grok_usage", "period_reset_time"),
+      ent("sensor.grok_errors", "grok", "grok_usage", "api_error"),
+      ent("sensor.codex_plan", "codex", "codex_usage", "plan"),
+      ent("sensor.codex_5h", "codex", "codex_usage", "five_hour_usage"),
+      ent("sensor.codex_5h_reset", "codex", "codex_usage", "five_hour_reset"),
+      ent("sensor.codex_week", "codex", "codex_usage", "weekly_usage"),
+      ent("sensor.codex_week_reset", "codex", "codex_usage", "weekly_reset"),
+      ent("sensor.codex_spend_used", "codex", "codex_usage", "spend_used"),
+      ent("sensor.codex_spend_limit", "codex", "codex_usage", "spend_limit"),
+    ]),
+    states: {
+      "sensor.grok_period": { state: "18.5", attributes: {} },
+      "sensor.grok_reset": { state: "2027-01-01T00:00:00+00:00", attributes: {} },
+      "sensor.grok_errors": { state: "3", attributes: {} },
+      "sensor.codex_plan": { state: "plus", attributes: {} },
+      "sensor.codex_5h": { state: "12", attributes: {} },
+      "sensor.codex_5h_reset": { state: "2026-12-21T18:00:00+00:00", attributes: {} },
+      "sensor.codex_week": { state: "64", attributes: {} },
+      "sensor.codex_week_reset": { state: RESET, attributes: {} },
+      "sensor.codex_spend_used": { state: "4.5", attributes: { unit_of_measurement: "USD" } },
+      "sensor.codex_spend_limit": { state: "20", attributes: { unit_of_measurement: "USD" } },
+    },
+    devices: { grok: { name: "Grok Usage (Cursor)" }, codex: { name: "Codex" } },
+    locale: { language: "fr" }, config: { time_zone: "Europe/Paris" },
+  };
+}
+
+test("grok device: billing period bar, API errors, title Grok", () => {
+  const html = render(Card, { platform: "grok_usage" }, otherHass()).shadowRoot.innerHTML;
+  assert.match(html, /<div class="name">Grok<\/div>/);
+  assert.match(html, /Période de facturation<\/span><span class="pct">19 %/);
+  assert.match(html, /3 erreurs d’API/);
+  assert.doesNotMatch(html, /rythme|Usage extra|Dépenses/);
+});
+
+test("codex device: 5 hours and week bars, plan in the title, spend with its unit", () => {
+  const html = render(Card, { entity: "sensor.codex_week" }, otherHass()).shadowRoot.innerHTML;
+  assert.match(html, /<div class="name">Codex Plus<\/div>/);
+  assert.match(html, /5 heures<\/span><span class="pct">12 %/);
+  assert.match(html, /Semaine<\/span><span class="pct">64 %/);
+  assert.match(html, /64 %<\/span><span class="sub">Semaine · limite la plus haute/);
+  assert.match(html, /Dépenses · 4,5 \/ 20 USD/);
+  assert.match(html, /--cu-color:var\(--warning-color/);
 });
 
 test("a click on a bar opens its more-info dialog", () => {
