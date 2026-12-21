@@ -110,6 +110,14 @@ test("paceText: negative pace is under, positive is over, near zero is on pace",
   assert.equal(logic.paceText(null, t), null);
 });
 
+test("percentText keeps one decimal below 1 % and rounds above", () => {
+  assert.equal(logic.percentText(0.0557, "fr"), "0,1 %");
+  assert.equal(logic.percentText(0.46, "fr"), "0,5 %");
+  assert.equal(logic.percentText(0, "fr"), "0 %");
+  assert.equal(logic.percentText(41.4, "fr"), "41 %");
+  assert.equal(logic.percentText(100, "en"), "100 %");
+});
+
 test("durationText and planName", () => {
   const t = logic.TEXTS.fr;
   assert.equal(logic.durationText((4 * 24 + 3) * 3600000, t), "4 j 3 h");
@@ -198,10 +206,10 @@ function otherHass() {
   };
 }
 
-test("grok device: billing period bar, API errors, title Grok", () => {
+test("grok device: weekly bar, API errors, title Grok", () => {
   const html = render(Card, { platform: "grok_usage" }, otherHass()).shadowRoot.innerHTML;
   assert.match(html, /<div class="name">Grok<\/div>/);
-  assert.match(html, /Période de facturation<\/span><span class="pct">19 %/);
+  assert.match(html, /Semaine<\/span><span class="pct">19 %/);
   assert.match(html, /3 erreurs d’API/);
   assert.doesNotMatch(html, /rythme|Usage extra|Dépenses/);
 });

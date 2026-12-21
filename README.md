@@ -8,7 +8,7 @@ The cards read the sensors of one of these integrations. Pick a device, the card
 |---|---|---|
 | [Claude Usage](https://github.com/trickv/hass-claude-usage) | `hass_claude_usage` | Session, week and per-model limits, weekly pace, extra credits, API errors |
 | [Codex Usage](https://github.com/LucaFSmart/codex-usage) | `codex_usage` | 5-hour and weekly windows, plan in the title, spend |
-| [Grok Usage](https://github.com/VPecquerie/ha-grok-usage) | `grok_usage` | Billing period usage, API errors |
+| [Grok Usage](https://github.com/VPecquerie/ha-grok-usage) | `grok_usage` | Weekly included usage, API errors |
 
 ## Features
 

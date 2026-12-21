@@ -1,5 +1,5 @@
 (() => {
-  const CLAUDE_USAGE_CARD_VERSION = '1.1.0';
+  const CLAUDE_USAGE_CARD_VERSION = '1.1.1';
   const REFRESH_MS = 30000;
   const MINUTE_MS = 60000;
   const DEFAULT_WARNING = 60;
@@ -13,7 +13,7 @@
     unknown: 'var(--disabled-color, #9e9e9e)',
   };
   const STATUS_LEVELS = { none: 'ok', operational: 'ok', minor: 'warning', degraded_performance: 'warning', major: 'critical', partial_outage: 'critical', critical: 'critical', major_outage: 'critical' };
-  const KIND_ORDER = { session: 0, five_hour: 0, period: 1, weekly_all: 1, weekly_scoped: 2 };
+  const KIND_ORDER = { session: 0, five_hour: 0, weekly_all: 1, weekly_scoped: 2 };
   const PROFILES = {
     hass_claude_usage: {
       title: 'Claude', limits: true, pace: 'week_usage_pace', error: 'api_error',
@@ -34,21 +34,21 @@
     },
     grok_usage: {
       title: 'Grok', limits: false, error: 'api_error',
-      rows: [{ kind: 'period', usage: 'period_usage_percent', reset: 'period_reset_time' }],
+      rows: [{ kind: 'weekly_all', usage: 'period_usage_percent', reset: 'period_reset_time' }],
     },
   };
   const DEFAULT_PLATFORM = 'hass_claude_usage';
 
   const TEXTS = {
     en: {
-      session: 'Session', fiveHour: '5 hours', period: 'Billing period', week: 'Week', weekModel: 'Week · {model}', resets: 'resets in {d}', resetsAt: '{when}',
+      session: 'Session', fiveHour: '5 hours', week: 'Week', weekModel: 'Week · {model}', resets: 'resets in {d}', resetsAt: '{when}',
       under: '{n} pts under the weekly pace', over: '{n} pts over the weekly pace', onPace: 'On the weekly pace',
       extra: 'Extra usage', credits: '{used} / {limit} credits', spend: 'Spend', amount: '{used} / {limit}', apiError: '{n} API errors on the last refresh',
       noDevice: 'No usage device found. Is Claude Usage, Codex Usage or Grok Usage set up?', noData: 'No usage reported yet',
       highest: 'highest limit', day: 'd', hour: 'h', min: 'min',
     },
     fr: {
-      session: 'Session', fiveHour: '5 heures', period: 'Période de facturation', week: 'Semaine', weekModel: 'Semaine · {model}', resets: 'reset dans {d}', resetsAt: '{when}',
+      session: 'Session', fiveHour: '5 heures', week: 'Semaine', weekModel: 'Semaine · {model}', resets: 'reset dans {d}', resetsAt: '{when}',
       under: '{n} pts sous le rythme de la semaine', over: '{n} pts au-dessus du rythme de la semaine', onPace: 'Dans le rythme de la semaine',
       extra: 'Usage extra', credits: '{used} / {limit} crédits', spend: 'Dépenses', amount: '{used} / {limit}', apiError: '{n} erreurs d’API au dernier relevé',
       noDevice: 'Aucun appareil d’usage trouvé. Claude Usage, Codex Usage ou Grok Usage est-elle installée ?', noData: 'Aucun usage remonté pour l’instant',
@@ -140,6 +140,12 @@
     return { entity, used, limit, unit, credits: spec.credits, percent: limit ? (used / limit) * 100 : null };
   }
 
+  function percentText(percent, lang) {
+    const digits = percent > 0 && percent < 1 ? 1 : 0;
+    const value = digits ? Math.max(percent, 0.1) : Math.round(percent);
+    return `${new Intl.NumberFormat(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)} %`;
+  }
+
   function highestRow(rows) {
     return rows.reduce((best, r) => (best && best.percent >= r.percent ? best : r), null);
   }
@@ -147,7 +153,6 @@
   function rowLabel(row, t) {
     if (row.kind === 'session') return t.session;
     if (row.kind === 'five_hour') return t.fiveHour;
-    if (row.kind === 'period') return t.period;
     return row.model ? fill(t.weekModel, { model: row.model }) : t.week;
   }
 
@@ -282,7 +287,7 @@
     }
 
     _header(deviceId, found, top, t) {
-      const value = top ? `${Math.round(top.percent)} %` : '—';
+      const value = top ? percentText(top.percent, this._lang()) : '—';
       const sub = top ? `${rowLabel(top, t)} · ${t.highest}` : '';
       return '<div class="head"><div class="badge"><ha-icon icon="mdi:robot-happy-outline"></ha-icon></div>' +
         `<div class="titles"><div class="name">${esc(this._title(deviceId, found))}</div>${this._statusDots()}</div>` +
@@ -303,7 +308,7 @@
       const level = levelOf(row.percent, this._config.warning, this._config.critical);
       const width = Math.min(100, Math.max(0, row.percent));
       return `<button class="row" data-more="${esc(row.entity)}" style="--bar:${LEVEL_COLORS[level]}">` +
-        `<div class="line"><span class="label">${esc(rowLabel(row, t))}</span><span class="pct">${esc(Math.round(row.percent))} %</span></div>` +
+        `<div class="line"><span class="label">${esc(rowLabel(row, t))}</span><span class="pct">${esc(percentText(row.percent, this._lang()))}</span></div>` +
         `<div class="track"><div class="fill" style="width:${width}%"></div></div>` +
         `<div class="reset">${esc(this._resetText(row.resetsAt, now, t))}</div></button>`;
     }
@@ -386,6 +391,6 @@
       window.customCards.push({ type: card.type, name: card.name, description: card.description, documentationURL: DOCS_URL });
     }
   }
-  window.ClaudeUsageCardLogic = { PROFILES, extraUsage, discover, usageRows, levelOf, worstLevel, highestRow, rowLabel, durationText, paceText, statusLevel, planName, TEXTS };
+  window.ClaudeUsageCardLogic = { PROFILES, percentText, extraUsage, discover, usageRows, levelOf, worstLevel, highestRow, rowLabel, durationText, paceText, statusLevel, planName, TEXTS };
   console.info(`%c CLAUDE-USAGE-CARD %c v${CLAUDE_USAGE_CARD_VERSION} `, 'color:#fff;background:#d97757;font-weight:700', 'color:#d97757;background:#fff');
 })();
